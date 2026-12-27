@@ -120,9 +120,6 @@ public:
 	vec3 AIJumpLanding(vec3 velocity, bool movePawn);
 	Array<AINavInfo> AIGetPathnodeList(int maxCount, UActor* startActor, bool usePrunedPaths, bool sort);
 	void AIComputePathnodeDistances(UActor* startActor);
-	float AICanHear(UActor* other, std::optional<float> volume, std::optional<float> radius);
-	float AICanSee(UActor* other, std::optional<float> visibility, std::optional<bool> bCheckVisibility, std::optional<bool> bCheckDir, std::optional<bool> bCheckCylinder, std::optional<bool> bCheckLOS);
-	float AICanSmell(UActor* other, std::optional<float> smell);
 
 	float& AccelRate() { return Value<float>(PropOffsets_Pawn.AccelRate); }
 	float& AirControl() { return Value<float>(PropOffsets_Pawn.AirControl); }

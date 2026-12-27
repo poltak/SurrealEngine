@@ -20,6 +20,7 @@
 #include "Packages/DeusEx/UDeusExLevelInfo.h"
 #include "Packages/DeusEx/UDeusExSaveInfo.h"
 #include "Packages/DeusEx/AIEventManager.h"
+#include "Packages/DeusEx/UScriptedPawn.h"
 #include "Packages/Extension/UPlayerPawnExt.h"
 #include "Packages/Extension/Flags/UFlagBase.h"
 #include <filesystem>
@@ -309,8 +310,14 @@ void Engine::DXLoadSavedLevel(Package* package, const UnrealURL& url, const std:
 	size_t actorCount = Level->Actors.size();
 	for (size_t i = 0; i < actorCount; i++)
 	{
-		if (Level->Actors[i])
-			CallEvent(Level->Actors[i], "PostPostBeginPlay");
+		UActor* actor = Level->Actors[i];
+		if (!actor)
+			continue;
+
+		// PreBeginPlay normally registers these callbacks. Keep the saved reaction flags for the current state.
+		if (UObject::IsType<UScriptedPawn>(actor))
+			CallEvent(actor, "UpdateReactionCallbacks");
+		CallEvent(actor, "PostPostBeginPlay");
 	}
 
 	CallEvent(GameInfo, "DetailChange", {});
