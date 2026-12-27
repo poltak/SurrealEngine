@@ -201,12 +201,9 @@ Array<UActor*> OverlapTester::EncroachingActors(UActor* actor)
 	if (!brush)
 		return CollidingActors(actor->Location(), actor->CollisionHeight(), actor->CollisionRadius());
 
-	// To do: is radius and height correct for a mover? Should it use the brush bounding box?
-
 	vec3 origin = actor->Location();
-	float height = actor->CollisionHeight();
-	float radius = actor->CollisionRadius();
-	vec3 extents = { radius, radius, height };
+	vec3 center = origin;
+	vec3 extents(actor->CollisionRadius(), actor->CollisionRadius(), actor->CollisionHeight());
 
 	mat4 rotateObjToWorld = Coords::Rotation(actor->Rotation()).ToMatrix();
 	mat4 rotateWorldToObj = mat4::transpose(rotateObjToWorld);
@@ -216,13 +213,16 @@ Array<UActor*> OverlapTester::EncroachingActors(UActor* actor)
 	if (UMover* mover = UActor::TryCast<UMover>(actor))
 	{
 		mainScale = mover->MainScale().Scale;
+		BBox bounds = mover->BrushBounds(origin, actor->Rotation());
+		center = bounds.center();
+		extents = bounds.extents();
 	}
 
 	Array<UActor*> hits;
 
 	int checkCounter = NextCheckCounter();
-	ivec3 start = GetStartExtents(origin, extents);
-	ivec3 end = GetEndExtents(origin, extents);
+	ivec3 start = GetStartExtents(center, extents);
+	ivec3 end = GetEndExtents(center, extents);
 	if (end.x - start.x < 100 && end.y - start.y < 100 && end.z - start.z < 100)
 	{
 		for (int z = start.z; z < end.z; z++)
@@ -233,9 +233,9 @@ Array<UActor*> OverlapTester::EncroachingActors(UActor* actor)
 				{
 					for (UActor* testActor : GetActors(x, y, z))
 					{
-						if (actor->Collision.CheckCounter != checkCounter)
+						if (testActor->Collision.CheckCounter != checkCounter)
 						{
-							actor->Collision.CheckCounter = checkCounter;
+							testActor->Collision.CheckCounter = checkCounter;
 							if (testActor == actor || testActor->Brush())
 								continue;
 
@@ -257,26 +257,7 @@ Array<UActor*> OverlapTester::EncroachingActors(UActor* actor)
 		}
 	}
 
-	std::set<UActor*> seenActors;
-	Array<UActor*> uniqueHits;
-	uniqueHits.reserve(hits.size());
-	for (auto& hit : hits)
-	{
-		if (hit)
-		{
-			if (seenActors.find(hit) == seenActors.end())
-			{
-				seenActors.insert(hit);
-				uniqueHits.push_back(hit);
-			}
-		}
-		else
-		{
-			uniqueHits.push_back(hit);
-		}
-	}
-
-	return uniqueHits;
+	return hits;
 }
 
 bool OverlapTester::IsOverlapping(UActor* actor1, UActor* actor2)
