@@ -43,6 +43,7 @@ public:
 	bool IsValidEnemy(UPawn* TestEnemy, std::optional<bool> bCheckAlliance);
 
 	void Tick(float elapsed) override;
+	float BumpWakeUntil = 0.0f;
 
 private:
 	bool NativeTick(float elapsed);

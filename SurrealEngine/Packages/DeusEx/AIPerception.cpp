@@ -1,6 +1,7 @@
 
 #include "Precomp.h"
 #include "Engine.h"
+#include "Packages/DeusEx/UScriptedPawn.h"
 #include "Harness.h"
 #include "Utils/Logger.h"
 #include "Packages/Engine/Actors/UActor.h"
@@ -283,6 +284,9 @@ bool UActor::InStasis()
 	uint8_t zoneNumber = Region().ZoneNumber;
 	float zoneLastRender = zoneNumber < 64 ? level->ZoneLastRenderTime[zoneNumber] : 0.0f;
 	if (now - zoneLastRender <= 5.0f && DistanceFromPlayer() <= 1200.0f)
+		return false;
+
+	if (auto pawn = UObject::TryCast<UScriptedPawn>(this); pawn && now < pawn->BumpWakeUntil)
 		return false;
 
 	return Level()->NetMode() == 0;

@@ -3,6 +3,7 @@
 #include "UActor.h"
 #include "VM/ScriptCall.h"
 #include "Engine.h"
+#include "Packages/DeusEx/UScriptedPawn.h"
 #include "Utils/Logger.h"
 #include "Packages/Engine/Actors/UProjectile.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
@@ -891,6 +892,11 @@ CollisionHit UActor::TryMove(const vec3& delta, bool dryRun, bool isOwnBaseBlock
 	{
 		if (!blockingHit.Actor->IsBasedOn(this))
 		{
+			// A scripted walk can cross an unseen zone. Give a frozen patrol time to step aside.
+			if (auto blocker = UObject::TryCast<UScriptedPawn>(blockingHit.Actor);
+				blocker && blocker->Physics() == PHYS_Walking && !bStasis() && UObject::IsType<UScriptedPawn>(this))
+				blocker->BumpWakeUntil = Level()->TimeSeconds() + 1.0f;
+
 			CallEvent(blockingHit.Actor, EventName::Bump, { ExpressionValue::ObjectValue(this) });
 			CallEvent(this, EventName::Bump, { ExpressionValue::ObjectValue(blockingHit.Actor) });
 		}
