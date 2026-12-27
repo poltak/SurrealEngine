@@ -17,41 +17,29 @@ void UActor::DeusExConBindEvents()
 	UClass* clsConListItem = engine->packages->FindClass("ConSys.ConListItem");
 	UConListItem* conListItem = nullptr;
 
+	auto bind = [&](NameString name)
+	{
+		if (name.IsNone())
+			return;
+		for (UConItem* item = mission->conversations(); item; item = item->Next())
+		{
+			auto conversation = UObject::Cast<UConversation>(item->ConObject());
+			if (NameString(conversation->conOwnerName()) != name)
+				continue;
+
+			auto newItem = UObject::Cast<UConListItem>(engine->LevelPackage->NewObject(NameString(), clsConListItem, ObjectFlags::Transient, true));
+			newItem->con() = conversation;
+			newItem->Next() = conListItem;
+			conListItem = newItem;
+			// ConPlay rebinds shared lines to the actor that started the conversation.
+			conversation->ownerRefCount()++;
+		}
+	};
+
 	NameString bindName = BindName();
-	if (!bindName.IsNone())
-	{
-		for (UConItem* item = mission->conversations(); item; item = item->Next())
-		{
-			auto conversation = UObject::Cast<UConversation>(item->ConObject());
-			NameString conOwnerName = conversation->conOwnerName();
-			if (conOwnerName == bindName)
-			{
-				NameString name;
-				UConListItem* newItem = UObject::Cast<UConListItem>(engine->LevelPackage->NewObject(name, clsConListItem, ObjectFlags::Transient, true));
-				newItem->con() = conversation;
-				newItem->Next() = conListItem;
-				conListItem = newItem;
-			}
-		}
-	}
-
-	NameString barkBindName = BarkBindName();
-	if (!barkBindName.IsNone())
-	{
-		for (UConItem* item = mission->conversations(); item; item = item->Next())
-		{
-			auto conversation = UObject::Cast<UConversation>(item->ConObject());
-			NameString conOwnerName = conversation->conOwnerName();
-			if (conOwnerName == barkBindName)
-			{
-				NameString name;
-				UConListItem* newItem = UObject::Cast<UConListItem>(engine->LevelPackage->NewObject(name, clsConListItem, ObjectFlags::Transient, true));
-				newItem->con() = conversation;
-				newItem->Next() = conListItem;
-				conListItem = newItem;
-			}
-		}
-	}
-
+	NameString barkName = BarkBindName();
+	bind(bindName);
+	if (barkName != bindName)
+		bind(barkName);
 	ConListItems() = conListItem;
 }

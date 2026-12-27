@@ -2547,6 +2547,9 @@ void Engine::GetLevelObject()
 			{
 				auto conversation = UObject::Cast<UConversation>(item->ConObject());
 
+				// Conversations persist across maps. Each map binds its own actors in PostPostBeginPlay.
+				conversation->ownerRefCount() = 0;
+
 				// Remove comments from event lists:
 				while (conversation->eventList() && (EEventType)conversation->eventList()->eventType() == EEventType::Comment)
 					conversation->eventList() = conversation->eventList()->nextEvent();

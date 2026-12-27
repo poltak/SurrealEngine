@@ -17,7 +17,6 @@
 #include "Packages/ConSys/Events/UConEventMoveCamera.h"
 #include "Packages/ConSys/Events/UConEventAnimation.h"
 #include "Packages/ConSys/Events/UConEventTrade.h"
-#include "Packages/ConSys/Events/UConEventJump.h"
 #include "Engine.h"
 
 // The bind functions follow ConSys.dll of build 1112fm: DConversation::BindEvents, BindEventsToActor, BindActorEvents,
@@ -170,8 +169,11 @@ void UConversation::BindEventsToActor(UObject** conBoundActors, UActor* invokeAc
 	if (actor->BindName().empty())
 		return;
 
-	// Many actors can have the same bind name. The events then go only to the actor that invoked the conversation.
-	if (invokeActor && invokeActor != actor && SameText(invokeActor->BindName(), actor->BindName()))
+	// A jump to a shared conversation skips the script's rebind. Keep the invoking actor's role
+	// even when another actor has its bark name as a regular bind name.
+	if (invokeActor && invokeActor != actor &&
+		(SameText(invokeActor->BindName(), actor->BindName()) ||
+		 (SameText(invokeActor->BarkBindName(), conOwnerName()) && SameText(conOwnerName(), actor->BindName()))))
 		return;
 
 	for (UConEvent* e = eventList(); e; e = e->nextEvent())
@@ -234,28 +236,12 @@ void UConversation::ClearBindEvents()
 	{
 		switch ((EEventType)e->eventType())
 		{
-		default:
-		case EEventType::Choice:
-		case EEventType::SetFlag:
-		case EEventType::CheckFlag:
-		case EEventType::CheckObject:
-		case EEventType::Random:
-		case EEventType::Trigger:
-		case EEventType::AddGoal:
-		case EEventType::AddNote:
-		case EEventType::AddSkillPoints:
-		case EEventType::AddCredits:
-		case EEventType::CheckPersona:
-		case EEventType::Comment:
-		case EEventType::End:
-			break;
 		case EEventType::Speech:
 			if (auto speech = UObject::Cast<UConEventSpeech>(e))
 			{
 				speech->speaker() = nullptr;
 				speech->speakingTo() = nullptr;
 			}
-			break;
 			break;
 		case EEventType::TransferObject:
 			if (auto transfer = UObject::Cast<UConEventTransferObject>(e))
@@ -282,11 +268,7 @@ void UConversation::ClearBindEvents()
 				trade->eventOwner() = nullptr;
 			}
 			break;
-		case EEventType::Jump:
-			if (auto jump = UObject::Cast<UConEventJump>(e))
-			{
-				// jump->jumpCon() = nullptr;
-			}
+		default:
 			break;
 		}
 	}
