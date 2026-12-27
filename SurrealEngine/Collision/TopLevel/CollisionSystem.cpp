@@ -118,11 +118,9 @@ void CollisionSystem::AddToCollision(UActor* actor)
 
 		if (UMover* mover = UObject::TryCast<UMover>(actor))
 		{
-			UModel* brush = mover->Brush();
-			if (brush)
+			if (mover->Brush())
 			{
-				mat4 objectToWorld = mat4::translate(actor->Location()) * Coords::Rotation(actor->Rotation()).ToMatrix() * mat4::scale(mover->MainScale().Scale) * mat4::translate(-actor->PrePivot());
-				BBox bbox = brush->BoundingBox.transform(objectToWorld);
+				BBox bbox = mover->BrushBounds(actor->Location(), actor->Rotation());
 				location = bbox.center();
 				extents = bbox.extents() + 0.1f; // 0.1 for numerical stability
 			}

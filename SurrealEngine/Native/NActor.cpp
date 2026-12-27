@@ -10,6 +10,7 @@
 #include "Packages/Engine/Resources/Level/ULevel.h"
 #include "Packages/Engine/Resources/Mesh/UMesh.h"
 #include "Packages/Engine/Actors/UActor.h"
+#include "Packages/Engine/Actors/Brush/UMover.h"
 #include "Packages/Engine/Actors/UDecal.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
 #include "Packages/Engine/Actors/Info/UZoneInfo.h"
@@ -286,28 +287,35 @@ void NActor::GetAnimGroup(UObject* Self, const NameString& Sequence, NameString&
 
 void NActor::GetBoundingBox(UObject* Self, vec3& MinVect, vec3& MaxVect, std::optional<bool> bExact, std::optional<vec3> testLocation, std::optional<Rotator> testRotation, BitfieldBool& ReturnValue)
 {
-	UActor* actor = UObject::Cast<UActor>(Self);  
-	if (!actor) { ReturnValue = false; return; }  
-  
-	bool bExactVal = bExact ? *bExact : false;  
-	if (bExactVal || testLocation || testRotation)  
-	{  
-		actor->UpdateBspInfo(); 
-	}  
-  
-	BBox bbox = actor->BspInfo.BoundingBox;  
-  
-	if (testLocation || testRotation)  
-	{  
-		vec3 loc = testLocation ? *testLocation : actor->Location();  
-		Rotator rot = testRotation ? *testRotation : actor->Rotation();  
-		mat4 objectToWorld = mat4::translate(loc) * Coords::Rotation(rot).ToMatrix();  
-		bbox = bbox.transform(objectToWorld);  
-	}  
-  
-	MinVect = bbox.min;  
-	MaxVect = bbox.max;  
-	ReturnValue = true;  
+	UActor* actor = UObject::Cast<UActor>(Self);
+	if (!actor)
+	{
+		ReturnValue = false;
+		return;
+	}
+
+	BBox bbox;
+	if (auto mover = UObject::TryCast<UMover>(actor); mover && mover->Brush())
+	{
+		// A door tests several poses before opening. Transform the local brush once for each pose.
+		bbox = mover->BrushBounds(testLocation.value_or(actor->Location()), testRotation.value_or(actor->Rotation()));
+	}
+	else
+	{
+		if (bExact.value_or(false) || testLocation || testRotation)
+			actor->UpdateBspInfo();
+		bbox = actor->BspInfo.BoundingBox;
+		if (testLocation || testRotation)
+		{
+			vec3 loc = testLocation.value_or(actor->Location());
+			Rotator rot = testRotation.value_or(actor->Rotation());
+			bbox = bbox.transform(mat4::translate(loc) * Coords::Rotation(rot).ToMatrix());
+		}
+	}
+
+	MinVect = bbox.min;
+	MaxVect = bbox.max;
+	ReturnValue = true;
 }
 
 void NActor::GetCacheEntry(UObject* Self, int Num, std::string& Guid, std::string& Filename, BitfieldBool& ReturnValue)

@@ -373,7 +373,9 @@ void UActor::FireHitWall(const CollisionHit& hit)
 				hitNormal.z = 0.0f;
 				dir.z = 0.0f;
 			}
-			if (pawn->MinHitWall() < dot(dir, hitNormal))
+			// Residual forward velocity can hit the door again while the pawn backs out of its swing.
+			float facing = dot(dir, hitNormal);
+			if (pawn->MinHitWall() < facing || (facing > 0.0f && hitActor->Brush() && pawn->GetStateName() == "OpeningDoor"))
 			{
 				trace("no event, the wall does not face against the way");
 				return;

@@ -9,6 +9,12 @@
 #include "Packages/DeusEx/ParticleSystem.h"
 #include "Engine.h"
 
+BBox UMover::BrushBounds(const vec3& location, const Rotator& rotation)
+{
+	mat4 objectToWorld = mat4::translate(location) * Coords::Rotation(rotation).ToMatrix() * mat4::scale(MainScale().Scale) * mat4::translate(-PrePivot());
+	return Brush()->BoundingBox.transform(objectToWorld);
+}
+
 void UActor::UpdateBspInfo()
 {
 	// Figure out where the actor is visually located in the world
@@ -34,12 +40,8 @@ void UActor::UpdateBspInfo()
 	}
 	else if (dt == DT_Brush && Brush())
 	{
-		UModel* brush = Brush();
 		if (UMover* mover = UObject::TryCast<UMover>(this))
-		{
-			mat4 objectToWorld = mat4::translate(Location()) * Coords::Rotation(Rotation()).ToMatrix() * mat4::scale(mover->MainScale().Scale) * mat4::translate(-PrePivot());
-			bbox = brush->BoundingBox.transform(objectToWorld);
-		}
+			bbox = mover->BrushBounds(Location(), Rotation());
 		else
 		{
 			bbox.min = vec3(0.0f);
