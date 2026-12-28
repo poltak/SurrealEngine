@@ -216,6 +216,7 @@ private:
 	TextureInfo GetLightmap(UModel* model, int lightmapIndex, const Coords& coords, UZoneInfo* zoneActor, const vec3& worldLocation, float radius, UMover* mover, bool specialLit);
 	TextureInfo GetFogmap(UModel* model, int lightmapIndex, const Coords& coords, UZoneInfo* zoneActor);
 	void CheckLight(UActor* light);
+	bool IsBlockedByLevel(const vec3& from, const vec3& to);
 	void UpdateFogmapTexture(uint32_t* texels, UModel* model, const Coords& mapCoords, int lightMap, UZoneInfo* zoneActor);
 
 	ULevel* Level = nullptr;
@@ -235,5 +236,6 @@ private:
 	float LastLightAnimationTime = -1.0f;
 
 	Array<UActor*> TempDynLightList;
+	Array<std::pair<UActor*, float>> TempActorLights; // The lights in range of an actor, with the brightness at its place
 	LightActorTree LightTree;
 };

@@ -303,8 +303,7 @@ namespace
 			// All segments use the light list of the first segment of this frame. The light list keeps the lights
 			// that have a free line to the actor, and a new list for each segment took most of the frame time.
 			// Each vertex still gets the light of its own place.
-			if (index > 0)
-				proxy->TouchingLights.Location = proxy->Location();
+			proxy->TouchingLights.KeepList = index > 0;
 
 			if (vismesh.DrawMesh(frame, proxy, false, false))
 				vismesh.DrawMesh(frame, proxy, false, true);

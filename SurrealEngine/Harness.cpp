@@ -1033,6 +1033,19 @@ void Harness::RunEvent(Engine* engine, const Event& e)
 		}
 		LogMessage("Harness: inv count=" + std::to_string(count) + list);
 	}
+	else if (e.Command == "lights")
+	{
+		// lights <class or actor name>: log the lights that shine on the mesh of an actor, the strongest first
+		for (UActor* actor : engine->Level->Actors)
+		{
+			if (!actor || (!actor->IsA(e.Args) && actor->Name != e.Args))
+				continue;
+			std::string text = "Harness: lights " + actor->Name.ToString() + ":";
+			for (UActor* light : actor->TouchingLights.List)
+				text += " " + light->Name.ToString();
+			LogMessage(text);
+		}
+	}
 	else if (e.Command == "sounds")
 	{
 		// sounds: log the sounds that play, with the actor, the sound and the slot (5 is the talk slot of a speech)

@@ -561,7 +561,9 @@ public:
 	struct
 	{
 		bool NeedsUpdate = true;
+		bool KeepList = false; // Use the list as it is, also at a new location
 		vec3 Location = vec3(0.0f);
+		uint64_t LightSet = 0; // A checksum of the lights in range, also those that something blocks
 		Array<UActor*> List;
 	} TouchingLights;
 
