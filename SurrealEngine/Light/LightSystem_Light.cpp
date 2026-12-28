@@ -298,7 +298,8 @@ void LightSystem::InitVertexLight(VertexLight& out, UActor* actor, UZoneInfo* zo
 	// AmbientGlow value 255 is a special pulsating effect used for powerups
 	float ambientGlow = actor->AmbientGlow() == 255 ? AmbientGlowAmount : actor->AmbientGlow() * (1.0f / 255.0f);
 	out.AmbientColor = ambientGlow + hsbtorgb(zoneActor->AmbientHue(), zoneActor->AmbientSaturation(), zoneActor->AmbientBrightness());
-	out.ScaleGlow = actor->ScaleGlow() * 1.5f;
+	// The original uses 1.4. Its light colors are two times the colors of hsbtorgb, and GetVertexLight multiplies by three.
+	out.ScaleGlow = actor->ScaleGlow() * (1.4f * 2.0f / 3.0f);
 
 	int lightIndex = 0;
 	for (UActor* light : actor->TouchingLights.List)

@@ -46,18 +46,25 @@ public:
 			{
 				vec3 L = Lights[i].Location - location;
 
-				// Distance falloff
 				float lensqr = dot(L, L);
 				float distsqr = lensqr * Lights[i].InvRadiusSquared;
 				if (distsqr < 1.0f)
 				{
-					float attenuation = LightDistanceFalloff(distsqr);
-
-					// Diffuse light contribution
-					float rcplen = 1.0f / std::sqrt(lensqr);
-					L *= rcplen;
+					// The formula of the function in Render.dll of Deus Ex that lights a vertex
+					L *= 1.0f / std::sqrt(lensqr);
 					float d = dot(L, normal);
-					attenuation *= twosided ? std::abs(d) : std::max(d, 0.0f);
+					if (twosided)
+						d = std::abs(d);
+					float attenuation = std::max((1.0f + d) * (1.0f + d) - 1.5f, 0.0f);
+
+					// A highlight where the surface reflects the light to the camera. It also gives a bright edge to a
+					// mesh in front of a light.
+					vec3 view = location - CameraLocation;
+					float reflection = dot(L - normal * (2.0f * dot(L, normal)), view);
+					if (reflection > 0.0f)
+						attenuation += 6.0f * reflection * reflection / dot(view, view);
+
+					attenuation *= 1.0f - std::sqrt(distsqr);
 					dynamicLight += Lights[i].Color * attenuation;
 				}
 
@@ -75,14 +82,6 @@ public:
 		color.g = std::min(color.g, 1.0f);
 		color.b = std::min(color.b, 1.0f);
 		return color;
-	}
-
-	static float LightDistanceFalloff(float distsqr)
-	{
-		float v = std::sqrt(distsqr + 0.0001f);
-		float v2 = v * v;
-		float v3 = v2 * v;
-		return std::min((1.0f + 2.0f * v3 - 3.0f * v2) / v, 1.0f);
 	}
 
 	vec4 GetVertexFog(const vec3& location)
